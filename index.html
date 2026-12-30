@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NORTHCREST - Apparel, Footwear &amp; Accessories Storefront</title>
+  <title>NORTHCREST — Apparel, Footwear &amp; Accessories Storefront</title>
   <!-- Google Fonts: Inter & Playfair Display -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
+  <!-- Salesforce Data Cloud (Data 360) Web SDK — Async so storefront loads instantaneously -->
+  <script src="https://cdn.c360a.salesforce.com/beacon/c360a/7fd28015-e2b4-4cfc-b8cd-2453999cebca/scripts/c360a.min.js" async></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -415,7 +417,7 @@
           <svg class="w-6 h-4 text-gold" viewBox="0 0 40 24" fill="none"><path d="M2 21L13 5L20 14L25 8L38 21H2Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
         </div>
         <p class="text-xs text-blue-100/80 leading-relaxed">
-          Modern Indian apparel, performance footwear &amp; accessories across Men, Women, and Kids — crafted for real-time Salesforce Data Cloud &amp; Personalization demos.
+          Modern Indian apparel, performance footwear &amp; accessories across Men, Women, and Kids — wired live to Salesforce Data Cloud &amp; Personalization.
         </p>
       </div>
       <div>
@@ -525,22 +527,22 @@
   <!-- ===================== DATA CLOUD EVENTS FLOATING PILL & DRAWER ===================== -->
   <button id="devPillBtn" type="button" onclick="toggleDevDrawer()"
     class="fixed bottom-4 right-4 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-xl border border-slate-700 hover:bg-slate-800 transition">
-    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+    <span id="devPillDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
     <span>Data Cloud Events</span>
     <span id="devEventCount" class="px-1.5 py-0.5 rounded-full bg-navy-light text-white text-[10px] font-bold">0</span>
   </button>
 
   <div id="devOverlay" class="fixed inset-0 bg-black/40 z-50 hidden" onclick="toggleDevDrawer(false)"></div>
   <aside id="devDrawer" class="fixed top-0 right-0 bottom-0 w-full max-w-lg bg-slate-950 text-slate-100 z-50 transform translate-x-full transition-transform duration-300 shadow-2xl flex flex-col border-l border-slate-800">
-    <div class="px-5 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
-      <div>
+    <div class="px-5 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="min-w-0">
         <div class="text-sm font-bold flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          SFMC Next / Data Cloud Toolkit
+          <span id="sdkLiveDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span class="truncate">SFMC Next / Data Cloud Toolkit</span>
         </div>
-        <div class="text-[11px] text-slate-400">Live Salesforce Interactions Event Stream</div>
+        <div id="sdkLiveBadge" class="text-[11px] text-amber-300 truncate">Connecting to c360a.min.js...</div>
       </div>
-      <button type="button" onclick="toggleDevDrawer(false)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300" aria-label="Close events drawer">
+      <button type="button" onclick="toggleDevDrawer(false)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 shrink-0" aria-label="Close events drawer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
     </div>
@@ -567,22 +569,37 @@
     <!-- Tab: SDK & Sitemap -->
     <div id="devPanelSdk" class="hidden flex-1 overflow-y-auto dark-scroll p-4 space-y-4 text-xs safe-pb">
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2">
-        <div class="font-bold text-white">1. Web SDK CDN URL</div>
-        <p class="text-[11px] text-slate-400">Paste your Salesforce Data Cloud Website Connector CDN script URL below to generate the snippet for <code>&lt;head&gt;</code>.</p>
-        <input id="sdkCdnInput" type="text" placeholder="https://cdn.c360a.salesforce.com/beacon/c360a/TENANT/scripts/c360a.min.js"
+        <div class="font-bold text-white flex items-center justify-between gap-2">
+          <span>1. Live Web SDK Connection</span>
+          <span id="sdkTabStatus" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px]">Checking</span>
+        </div>
+        <p class="text-[11px] text-slate-400">Embedded directly in <code>&lt;head&gt;</code> for <strong>NORTHCREST_Web</strong>. All standard &amp; custom events map to <code>northcrest_web_schema.json</code>.</p>
+        <input id="sdkCdnInput" type="text"
+          value="https://cdn.c360a.salesforce.com/beacon/c360a/7fd28015-e2b4-4cfc-b8cd-2453999cebca/scripts/c360a.min.js"
           oninput="updateSdkSnippet()"
           class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-[11px] focus:outline-none focus:border-emerald-400" />
         <pre id="sdkSnippetPre" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[10px] text-emerald-300 overflow-x-auto"></pre>
-        <button type="button" onclick="copyText(document.getElementById('sdkSnippetPre').textContent, 'SDK snippet copied!')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px]">Copy &lt;script&gt; Snippet</button>
+        <div class="flex gap-2 flex-wrap">
+          <button type="button" onclick="copyText(document.getElementById('sdkSnippetPre').textContent, 'SDK snippet copied!')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px]">Copy &lt;script&gt; Snippet</button>
+          <button type="button" onclick="flushSdkQueue(true)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px]">Retry / Flush Queue</button>
+        </div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2">
-        <div class="font-bold text-white">2. Tailored <code>sitemap.js</code></div>
-        <p class="text-[11px] text-slate-400">Pre-mapped to NORTHCREST events (auth, browse, wishlist, cart, checkout, payment_failed, order_placed).</p>
+        <div class="font-bold text-white">2. Uploadable <code>sitemap.js</code> (for NORTHCREST_Web)</div>
+        <p class="text-[11px] text-slate-400">Upload this file inside Salesforce Setup &rarr; <strong>Websites &amp; Mobile Apps &rarr; NORTHCREST_Web &rarr; Sitemap</strong>.</p>
         <pre id="sitemapCodePre" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[10px] text-sky-200 overflow-x-auto max-h-56 dark-scroll"></pre>
-        <div class="flex gap-2">
+        <div class="flex gap-2 flex-wrap">
           <button type="button" onclick="copyText(document.getElementById('sitemapCodePre').textContent, 'sitemap.js copied!')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-[11px]">Copy sitemap.js</button>
           <button type="button" onclick="downloadFile('sitemap.js', document.getElementById('sitemapCodePre').textContent, 'application/javascript')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px]">Download sitemap.js</button>
         </div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2">
+        <div class="font-bold text-white">3. Mapped Schema Events (13 Objects)</div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          <strong class="text-violet-300">Profile:</strong> <code>identity</code>, <code>contactPointEmail</code>, <code>contactPointPhone</code>, <code>partyIdentification</code><br/>
+          <strong class="text-sky-300">Standard Engagement:</strong> <code>catalog</code>, <code>cart</code>, <code>cartItem</code>, <code>order</code>, <code>orderItem</code>, <code>consentLog</code><br/>
+          <strong class="text-emerald-300">Custom Engagement:</strong> <code>wishlist</code>, <code>paymentFailed</code>, <code>userEngagement</code>
+        </p>
       </div>
     </div>
   </aside>
@@ -598,6 +615,8 @@
     //    Footwear Store: Men/Women/Kids (6 subcats × 54)     = 324
     //    Accessories Boutique: (5 subcats × 54)              = 270
     // ------------------------------------------------------------------
+    const SF_CDN_URL = 'https://cdn.c360a.salesforce.com/beacon/c360a/7fd28015-e2b4-4cfc-b8cd-2453999cebca/scripts/c360a.min.js';
+
     const TAXONOMY = {
       Men: {
         code: 'M',
@@ -1476,10 +1495,10 @@
       orders: safeJson(LS.orders, '[]'),
       events: safeJson(LS.events, '[]'),
       activeCuratedTab: 'Men',
-      activeDeptView: 'all', // 'all' | 'apparel' | 'footwear' | 'accessories'
-      activeFootwearAud: '', // '' | 'Men' | 'Women' | 'Kids'
-      activeFootwearPrice: '', // '' | 'u1200' | '1200to2000' | 'a2000'
-      activeAccSub: '', // '' or subcategory name
+      activeDeptView: 'all',
+      activeFootwearAud: '',
+      activeFootwearPrice: '',
+      activeAccSub: '',
       activeEventGroup: 'all',
       cardSwatchMap: {},
       collection: {
@@ -1536,6 +1555,14 @@
       return String(raw || '').trim();
     }
 
+    function splitFullName(fullName) {
+      const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+      return {
+        firstName: parts[0] || '',
+        lastName: parts.slice(1).join(' ') || ''
+      };
+    }
+
     function getProductWithSwatch(id) {
       const base = PRODUCTS.find(x => x.id === id);
       if (!base) return null;
@@ -1572,7 +1599,373 @@
     }
 
     // ------------------------------------------------------------------
-    // 4. DATA CLOUD / SFMC NEXT EVENT LOGGER & TOOLKIT
+    // 4. SALESFORCE DATA CLOUD (DATA 360) LIVE WEB SDK BRIDGE
+    //    Matches northcrest_web_schema.json exact developerNames & fields
+    // ------------------------------------------------------------------
+    const sdkBridge = {
+      ready: false,
+      queue: [],
+      pollAttempts: 0,
+      maxPolls: 24 // ~12 seconds
+    };
+
+    function updateSdkStatusUI(status, detail) {
+      const pillDot = document.getElementById('devPillDot');
+      const liveDot = document.getElementById('sdkLiveDot');
+      const liveBadge = document.getElementById('sdkLiveBadge');
+      const tabStatus = document.getElementById('sdkTabStatus');
+
+      if (status === 'connected') {
+        if (pillDot) pillDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        if (liveDot) liveDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        if (liveBadge) { liveBadge.textContent = detail || 'Live — c360a.min.js Connected'; liveBadge.className = 'text-[11px] text-emerald-300 truncate'; }
+        if (tabStatus) { tabStatus.textContent = 'Live Connected'; tabStatus.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold'; }
+      } else if (status === 'waiting') {
+        if (pillDot) pillDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        if (liveDot) liveDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        if (liveBadge) { liveBadge.textContent = detail || 'Connecting to c360a.min.js...'; liveBadge.className = 'text-[11px] text-amber-300 truncate'; }
+        if (tabStatus) { tabStatus.textContent = 'Connecting'; tabStatus.className = 'px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold'; }
+      } else {
+        if (pillDot) pillDot.className = 'w-2 h-2 rounded-full bg-sky-400';
+        if (liveDot) liveDot.className = 'w-2 h-2 rounded-full bg-sky-400 shrink-0';
+        if (liveBadge) { liveBadge.textContent = detail || 'Local Preview Mode (SDK blocked/offline)'; liveBadge.className = 'text-[11px] text-sky-300 truncate'; }
+        if (tabStatus) { tabStatus.textContent = 'Preview Mode'; tabStatus.className = 'px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-bold'; }
+      }
+      window.__NORTHCREST_SDK_STATUS = { status, ready: sdkBridge.ready, queued: sdkBridge.queue.length };
+    }
+
+    function getSitemapConfig(sf) {
+      return {
+        global: {
+          onActionEvent: (actionEvent) => {
+            const user = safeJson(LS.user, 'null');
+            if (user && user.email) {
+              actionEvent.user = actionEvent.user || {};
+              actionEvent.user.attributes = actionEvent.user.attributes || {};
+              actionEvent.user.attributes.emailAddress = user.email;
+              if (user.phone) actionEvent.user.attributes.phoneNumber = user.phone;
+              if (user.customerId) actionEvent.user.attributes.userName = user.customerId;
+            }
+            return actionEvent;
+          }
+        },
+        pageTypeDefault: { name: 'default' },
+        pageTypes: [
+          {
+            name: 'home',
+            isMatch: () => !document.getElementById('homeView')?.classList.contains('hidden') && (!window.location.hash || window.location.hash === '#home'),
+            interaction: { name: 'Home View' }
+          },
+          {
+            name: 'collection',
+            isMatch: () => Boolean(document.getElementById('collectionView') && !document.getElementById('collectionView').classList.contains('hidden')),
+            interaction: { name: 'Category Browse' }
+          },
+          {
+            name: 'product_modal',
+            isMatch: () => Boolean(document.querySelector('#productModal:not(.hidden)')),
+            interaction: { name: sf.CatalogObjectInteractionName?.ViewCatalogObject || 'View Catalog Object' }
+          }
+        ]
+      };
+    }
+
+    function initSalesforceWebSdk() {
+      const sf = window.SalesforceInteractions;
+      if (!sf || typeof sf.init !== 'function') {
+        sdkBridge.pollAttempts++;
+        if (sdkBridge.pollAttempts < sdkBridge.maxPolls) {
+          updateSdkStatusUI('waiting', `Connecting to c360a.min.js (${sdkBridge.pollAttempts}/${sdkBridge.maxPolls})...`);
+          setTimeout(initSalesforceWebSdk, 500);
+        } else {
+          updateSdkStatusUI('preview', 'Preview Mode — Live SDK loads on GitHub Pages');
+        }
+        return;
+      }
+
+      if (window.__NC_SF_INIT_STARTED) {
+        // Already initialized by connector-bundled sitemap.js
+        sdkBridge.ready = true;
+        updateSdkStatusUI('connected', 'Live — c360a.min.js + Sitemap Active');
+        flushSdkQueue(false);
+        return;
+      }
+
+      window.__NC_SF_INIT_STARTED = true;
+      try {
+        if (typeof sf.setLoggingLevel === 'function') sf.setLoggingLevel(4);
+      } catch (_) {}
+
+      const initialConsentStatus = sf.ConsentStatus ? sf.ConsentStatus.OptIn : 'OptIn';
+      const trackingPurpose = sf.ConsentPurpose ? sf.ConsentPurpose.Tracking : 'Tracking';
+
+      sf.init({
+        consents: [{
+          purpose: trackingPurpose,
+          provider: 'NORTHCREST Storefront',
+          status: initialConsentStatus
+        }]
+      }).then(() => {
+        try {
+          if (typeof sf.initSitemap === 'function' && !window.__NC_SF_SITEMAP_READY) {
+            window.__NC_SF_SITEMAP_READY = true;
+            sf.initSitemap(getSitemapConfig(sf));
+          }
+        } catch (smErr) {
+          console.warn('[NORTHCREST Sitemap Init]', smErr);
+        }
+        sdkBridge.ready = true;
+        updateSdkStatusUI('connected', 'Live — c360a.min.js Active (NORTHCREST_Web)');
+        if (state.user && state.user.email) {
+          dispatchProfileEventsToSdk(state.user);
+        }
+        flushSdkQueue(false);
+      }).catch(err => {
+        console.warn('[NORTHCREST SDK Init Error]', err);
+        updateSdkStatusUI('preview', 'SDK Init Warning — Check DevTools Console');
+      });
+    }
+
+    function sendRawToSdk(payload) {
+      const sf = window.SalesforceInteractions;
+      if (sdkBridge.ready && sf && typeof sf.sendEvent === 'function') {
+        try {
+          sf.sendEvent(payload);
+          return 'sent';
+        } catch (err) {
+          console.warn('[NORTHCREST sendEvent Error]', err);
+          return 'error';
+        }
+      }
+      if (sdkBridge.queue.length < 40) sdkBridge.queue.push(payload);
+      return 'queued';
+    }
+
+    function flushSdkQueue(manual) {
+      if (manual && !sdkBridge.ready) {
+        sdkBridge.pollAttempts = 0;
+        initSalesforceWebSdk();
+        showToast('Re-checking Salesforce Web SDK...', 'amber');
+        return;
+      }
+      let flushed = 0;
+      while (sdkBridge.ready && sdkBridge.queue.length > 0) {
+        const next = sdkBridge.queue.shift();
+        if (sendRawToSdk(next) === 'sent') flushed++;
+      }
+      if (manual && flushed > 0) showToast(`Flushed ${flushed} queued event(s) to Data Cloud!`, 'green');
+    }
+
+    function dispatchProfileEventsToSdk(user) {
+      if (!user || !user.email) return;
+      const { firstName, lastName } = splitFullName(user.name);
+      // 1. Identity DLO
+      sendRawToSdk({
+        user: {
+          attributes: {
+            eventType: 'identity',
+            firstName,
+            lastName,
+            isAnonymous: 0,
+            userName: user.customerId || user.email,
+            email: user.email,
+            phoneNumber: user.phone || ''
+          }
+        }
+      });
+      // 2. Contact Point Email DLO
+      sendRawToSdk({
+        user: {
+          attributes: {
+            eventType: 'contactPointEmail',
+            email: user.email
+          }
+        }
+      });
+      // 3. Contact Point Phone DLO
+      if (user.phone) {
+        sendRawToSdk({
+          user: {
+            attributes: {
+              eventType: 'contactPointPhone',
+              phoneNumber: user.phone
+            }
+          }
+        });
+      }
+      // 4. Party Identification DLO
+      if (user.customerId) {
+        sendRawToSdk({
+          user: {
+            attributes: {
+              eventType: 'partyIdentification',
+              IDName: 'NORTHCREST Customer ID',
+              IDType: 'CustomerId',
+              userId: user.customerId
+            }
+          }
+        });
+      }
+    }
+
+    function buildSdkEventPayload(eventName, data, user) {
+      const sf = window.SalesforceInteractions || {};
+      const email = user?.email || data?.email || '';
+      const phone = user?.phone || data?.phone || '';
+      const catObj = data?.catalogObject || {};
+
+      // Standard Catalog View / Quick View (maps to `catalog` schema)
+      if (eventName === 'product_browse' || eventName === 'quick_view' || eventName === 'recommendation_click') {
+        return {
+          interaction: {
+            name: eventName === 'quick_view'
+              ? (sf.CatalogObjectInteractionName?.QuickViewCatalogObject || 'Quick View Catalog Object')
+              : (sf.CatalogObjectInteractionName?.ViewCatalogObject || 'View Catalog Object'),
+            catalogObject: {
+              type: 'Product',
+              id: catObj.id || '',
+              attributes: {
+                productSku: catObj.id || '',
+                productName: catObj.name || '',
+                categoryName: catObj.category || '',
+                subcategory: catObj.subcategory || '',
+                audience: catObj.audience || '',
+                price: Number(catObj.price || 0),
+                color: catObj.color || '',
+                size: catObj.size || '',
+                emailAddress: email,
+                phoneNumber: phone
+              }
+            }
+          }
+        };
+      }
+
+      // Standard Cart Add / Remove (maps to `cart` + `cartItem` schemas)
+      if (eventName === 'add_to_cart' || eventName === 'remove_from_cart') {
+        return {
+          interaction: {
+            name: eventName === 'add_to_cart'
+              ? (sf.CartInteractionName?.AddToCart || 'Add To Cart')
+              : (sf.CartInteractionName?.RemoveFromCart || 'Remove From Cart'),
+            currency: 'INR',
+            lineItem: {
+              catalogObjectType: 'Product',
+              catalogObjectId: catObj.id || '',
+              quantity: Number(catObj.qty || 1),
+              price: Number(catObj.price || 0),
+              currency: 'INR',
+              attributes: {
+                productName: catObj.name || '',
+                categoryName: catObj.category || '',
+                size: catObj.size || '',
+                color: catObj.color || '',
+                emailAddress: email,
+                phoneNumber: phone
+              }
+            }
+          }
+        };
+      }
+
+      // Standard Order Purchase (maps to `order` + `orderItem` schemas)
+      if (eventName === 'order_placed' && data?.order) {
+        const o = data.order;
+        return {
+          interaction: {
+            name: sf.OrderInteractionName?.Purchase || 'Purchase',
+            order: {
+              id: o.id,
+              totalValue: Number(o.totalValue || 0),
+              currency: 'INR',
+              attributes: {
+                subtotal: Number(o.subtotal || 0),
+                discount: Number(o.discount || 0),
+                couponCode: o.couponCode || '',
+                paymentMethod: o.paymentMethod || '',
+                emailAddress: email,
+                phoneNumber: phone
+              },
+              lineItems: (o.lineItems || []).map(i => ({
+                catalogObjectType: 'Product',
+                catalogObjectId: i.id,
+                quantity: Number(i.qty || 1),
+                price: Number(i.price || 0),
+                currency: 'INR',
+                attributes: {
+                  productName: i.name || '',
+                  categoryName: i.category || '',
+                  size: i.size || '',
+                  color: i.color || ''
+                }
+              }))
+            }
+          }
+        };
+      }
+
+      // Custom Wishlist Engagement (`wishlist` schema)
+      if (eventName === 'wishlist_add' || eventName === 'wishlist_remove' || eventName === 'wishlist_to_cart') {
+        return {
+          interaction: {
+            name: eventName,
+            eventType: 'wishlist',
+            catalogObjectId: catObj.id || '',
+            catalogObjectType: 'Product',
+            productName: catObj.name || '',
+            categoryName: catObj.category || '',
+            subcategory: catObj.subcategory || '',
+            price: Number(catObj.price || 0),
+            size: catObj.size || '',
+            color: catObj.color || '',
+            emailAddress: email,
+            phoneNumber: phone
+          }
+        };
+      }
+
+      // Custom Payment Failed Engagement (`paymentFailed` schema)
+      if (eventName === 'payment_failed') {
+        return {
+          interaction: {
+            name: 'payment_failed',
+            eventType: 'paymentFailed',
+            paymentMethod: data.method || '',
+            failureReason: data.reason || '',
+            amount: Number(data.amount || 0),
+            currency: 'INR',
+            cartItemCount: state.cart.reduce((s, i) => s + i.qty, 0),
+            emailAddress: email,
+            phoneNumber: phone
+          }
+        };
+      }
+
+      // Custom User Engagement catch-all (`userEngagement` schema)
+      const isHome = !document.getElementById('homeView')?.classList.contains('hidden');
+      return {
+        interaction: {
+          name: eventName,
+          eventType: 'userEngagement',
+          actionDetail: String(data.actionDetail || data.reason || data.pendingAction || data.sort || data.value || data.code || data.method || data.selectedColor || data.size || ''),
+          department: String(data.department || ''),
+          categoryName: String(data.category || catObj.category || ''),
+          searchQuery: String(data.query || ''),
+          resultsCount: typeof data.resultsCount === 'number' ? data.resultsCount : 0,
+          cartValue: Number(data.cartValue ?? getCartTotals().total ?? 0),
+          cartItemCount: Number(data.itemCount ?? state.cart.reduce((s, i) => s + i.qty, 0)),
+          triggerLocation: String(data.triggerLocation || data.source || ''),
+          emailAddress: email,
+          phoneNumber: phone,
+          sourceUrl: window.location.href,
+          sourcePageType: isHome ? 'home' : 'collection',
+          pageView: eventName === 'page_view' ? 1 : 0
+        }
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // 4B. EVENT LOGGER & TOOLKIT UI
     // ------------------------------------------------------------------
     const EVENT_GROUPS = {
       sign_in_click: 'auth',
@@ -1643,9 +2036,34 @@
         interaction.phoneNumber = state.user.phone;
       }
 
+      // Forward live to Salesforce Data Cloud Web SDK (`c360a.min.js`)
+      let sdkDelivery = 'preview';
+      if (name === 'consent_update') {
+        const sf = window.SalesforceInteractions;
+        if (sdkBridge.ready && sf && typeof sf.updateConsents === 'function') {
+          try {
+            sf.updateConsents({
+              purpose: sf.ConsentPurpose ? sf.ConsentPurpose.Tracking : 'Tracking',
+              provider: 'NORTHCREST Storefront',
+              status: data.status === 'OptOut'
+                ? (sf.ConsentStatus ? sf.ConsentStatus.OptOut : 'OptOut')
+                : (sf.ConsentStatus ? sf.ConsentStatus.OptIn : 'OptIn')
+            });
+            sdkDelivery = 'sent';
+          } catch (_) { sdkDelivery = 'error'; }
+        }
+      } else {
+        if (name === 'login_user' && state.user) {
+          dispatchProfileEventsToSdk(state.user);
+        }
+        const sdkPayload = buildSdkEventPayload(name, data, state.user);
+        sdkDelivery = sendRawToSdk(sdkPayload);
+      }
+
       const payload = {
         timestamp: new Date().toISOString(),
         group,
+        sdkDelivery,
         pageUrl: window.location.href,
         user: { identities: userIdent },
         interaction
@@ -1654,11 +2072,6 @@
       state.events.unshift(payload);
       if (state.events.length > 120) state.events.pop();
       persist();
-
-      // Forward live to Salesforce Interactions SDK when hosted with CDN snippet
-      if (window.SalesforceInteractions && typeof window.SalesforceInteractions.sendEvent === 'function') {
-        try { window.SalesforceInteractions.sendEvent(payload); } catch (_) {}
-      }
 
       const countEl = document.getElementById('devEventCount');
       if (countEl) countEl.textContent = state.events.length;
@@ -1713,11 +2126,17 @@
         const idBadge = hasIdentity
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[9px] font-bold shrink-0" title="Email & Mobile captured">ID</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-400 font-mono text-[9px] font-bold shrink-0" title="Sign in required to capture Email & Mobile">ANON</span>';
+        const sdkTag = ev.sdkDelivery === 'sent'
+          ? '<span class="px-1 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono text-[9px] shrink-0" title="Sent live to c360a.min.js">SDK</span>'
+          : ev.sdkDelivery === 'queued'
+            ? '<span class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[9px] shrink-0" title="Queued for SDK">Q</span>'
+            : '';
         const subLabel = ev.interaction.catalogObject?.id || ev.interaction.pendingAction || ev.interaction.category || ev.interaction.order?.id || ev.interaction.reason || ev.interaction.query || ev.interaction.email || ev.interaction.emailAddress || ev.interaction.triggerLocation || '';
         return `<details class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
           <summary class="px-3 py-2.5 cursor-pointer flex items-center justify-between gap-2 text-xs hover:bg-slate-800/70">
             <div class="flex items-center gap-1.5 min-w-0">
               ${idBadge}
+              ${sdkTag}
               <span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold shrink-0 ${badgeCls}">${escHtml(ev.interaction.name)}</span>
               <span class="text-slate-300 truncate text-[11px]">${escHtml(subLabel)}</span>
             </div>
@@ -1795,50 +2214,73 @@
       const inp = document.getElementById('sdkCdnInput');
       const pre = document.getElementById('sdkSnippetPre');
       if (!inp || !pre) return;
-      const url = inp.value.trim() || 'https://cdn.c360a.salesforce.com/beacon/c360a/TENANT/scripts/c360a.min.js';
-      safeSet(LS.cdn, inp.value.trim());
-      pre.textContent = '<script src="' + url + '"><' + '/script>';
+      const url = inp.value.trim() || SF_CDN_URL;
+      safeSet(LS.cdn, url);
+      pre.textContent = '<script src="' + url + '" async><' + '/script>';
     }
 
     function generateSitemapCode() {
-      return `SalesforceInteractions.init({
-  consents: [{
-    purpose: SalesforceInteractions.ConsentPurpose.Tracking,
-    provider: 'NORTHCREST Storefront',
-    status: SalesforceInteractions.ConsentStatus.OptIn
-  }]
-}).then(() => {
-  const sitemapConfig = {
-    global: {
-      onActionEvent: (actionEvent) => {
-        const user = JSON.parse(localStorage.getItem('${LS.user}') || 'null');
-        if (user && user.email) {
-          actionEvent.user = actionEvent.user || {};
-          actionEvent.user.identities = {
-            customerId: user.customerId,
-            emailAddress: user.email,
-            phoneNumber: user.phone
-          };
+      return `/* NORTHCREST_Web — Salesforce Data Cloud (Data 360) Sitemap
+   Matches northcrest_web_schema.json & https://sunil150501.github.io/Website_SDK/ */
+if (!window.__NC_SF_INIT_STARTED) {
+  window.__NC_SF_INIT_STARTED = true;
+
+  SalesforceInteractions.init({
+    consents: [{
+      purpose: SalesforceInteractions.ConsentPurpose.Tracking,
+      provider: 'NORTHCREST Storefront',
+      status: SalesforceInteractions.ConsentStatus.OptIn
+    }]
+  }).then(() => {
+    try { SalesforceInteractions.setLoggingLevel(4); } catch (e) {}
+
+    const {
+      CatalogObjectInteractionName,
+      initSitemap
+    } = SalesforceInteractions;
+
+    const sitemapConfig = {
+      global: {
+        onActionEvent: (actionEvent) => {
+          try {
+            const user = JSON.parse(localStorage.getItem('${LS.user}') || 'null');
+            if (user && user.email) {
+              actionEvent.user = actionEvent.user || {};
+              actionEvent.user.attributes = actionEvent.user.attributes || {};
+              actionEvent.user.attributes.emailAddress = user.email;
+              if (user.phone) actionEvent.user.attributes.phoneNumber = user.phone;
+              if (user.customerId) actionEvent.user.attributes.userName = user.customerId;
+            }
+          } catch (e) {}
+          return actionEvent;
         }
-        return actionEvent;
-      }
-    },
-    pageTypeDefault: { name: 'default' },
-    pageTypes: [
-      { name: 'home', isMatch: () => !window.location.hash || window.location.hash === '#home', interaction: { name: 'Home View' } },
-      { name: 'collection', isMatch: () => window.location.hash.startsWith('#collection'), interaction: { name: 'Category Browse' } },
-      { name: 'product_modal', isMatch: () => Boolean(document.querySelector('#productModal:not(.hidden)')), interaction: { name: 'Product Browse' } }
-    ]
-  };
-  /* Tracked custom events dispatched via sendEvent():
-     Auth: sign_in_click, login_prompt_shown, login_user, consent_update, logout_user
-     Gated (requires Email + Mobile via Login popup):
-       Browse: category_browse, product_browse, quick_view, search, zero_search_results, filter_applied, sort_changed, department_switch, recommendation_click
-       Wishlist: wishlist_add, wishlist_to_cart
-       Cart: add_to_cart, cart_abandon, coupon_applied, coupon_failed
-       Checkout & Payment: checkout_start, payment_method_selected, payment_failed, payment_retry, order_placed */
-  SalesforceInteractions.initSitemap(sitemapConfig);
-});`;
+      },
+      pageTypeDefault: { name: 'default' },
+      pageTypes: [
+        {
+          name: 'home',
+          isMatch: () => !window.location.hash || window.location.hash === '#home',
+          interaction: { name: 'Home View' }
+        },
+        {
+          name: 'collection',
+          isMatch: () => Boolean(document.querySelector('#collectionView:not(.hidden)')),
+          interaction: { name: 'Category Browse' }
+        },
+        {
+          name: 'product_modal',
+          isMatch: () => Boolean(document.querySelector('#productModal:not(.hidden)')),
+          interaction: {
+            name: CatalogObjectInteractionName.ViewCatalogObject
+          }
+        }
+      ]
+    };
+
+    window.__NC_SF_SITEMAP_READY = true;
+    initSitemap(sitemapConfig);
+  });
+}`;
     }
 
     function copyText(text, successMsg) {
@@ -2624,7 +3066,6 @@
       const start = (c.page - 1) * c.perPage;
       const pageItems = items.slice(start, start + c.perPage);
 
-      // Breadcrumb
       document.getElementById('collectionBreadcrumb').innerHTML = `
         <button type="button" onclick="goHome()" class="hover:text-navy font-medium">Home</button>
         <span>/</span>
@@ -2636,7 +3077,6 @@
         : (c.subcategory || (c.category ? TAXONOMY[c.category]?.title : 'All Products'));
       document.getElementById('collectionCountBanner').textContent = `Showing ${pageItems.length} of ${items.length} products (Page ${c.page} of ${totalPages})`;
 
-      // Subcategory pills
       const subBar = document.getElementById('collectionSubPills');
       if (c.category && TAXONOMY[c.category]) {
         subBar.innerHTML = `<button type="button" onclick="openCollection('${c.category}', null, {audience:'${c.audience}'})" class="px-3.5 py-1.5 rounded-full text-xs font-bold border shrink-0 ${!c.subcategory ? 'bg-navy text-white border-navy' : 'bg-white text-gray-700 border-gray-300'}">All ${c.category}</button>` +
@@ -2645,7 +3085,6 @@
         subBar.innerHTML = Object.keys(TAXONOMY).map(cat => `<button type="button" onclick="openCollection('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border bg-white text-gray-700 border-gray-300 hover:border-navy shrink-0">${TAXONOMY[cat].title}</button>`).join('');
       }
 
-      // Price chips
       document.getElementById('collectionPriceChips').innerHTML = [
         { l: 'All Prices', min: null, max: null },
         { l: 'Under ₹1200', min: null, max: 1200 },
@@ -2656,7 +3095,6 @@
         return `<button type="button" onclick="setCollectionPriceBand(${b.min === null ? 'null' : b.min},${b.max === null ? 'null' : b.max})" class="px-3 py-1 rounded-full text-xs font-semibold border shrink-0 ${active ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-white text-gray-700 border-gray-300'}">${b.l}</button>`;
       }).join('');
 
-      // Audience bar for Footwear / Accessories
       const showAud = c.category === 'Footwear' || c.category === 'Accessories';
       const audBar = document.getElementById('collectionAudienceBar');
       const audWrap = document.getElementById('filterAudienceWrap');
@@ -2668,7 +3106,6 @@
         document.getElementById('filterAudience').innerHTML = audHtml;
       }
 
-      // Sidebar filters
       document.getElementById('filterPrice').innerHTML = [
         { l: 'Any Price', min: null, max: null },
         { l: 'Under Rs. 1,200', min: null, max: 1200 },
@@ -2689,7 +3126,6 @@
         Array.from(sizeSet).slice(0, 12).map(sz => `<button type="button" onclick="setCollectionSize('${sz}')" class="px-2.5 py-1 rounded text-[11px] border ${c.size === sz ? 'bg-navy text-white border-navy' : 'bg-white border-gray-300'}">${sz}</button>`)
       ).join('');
 
-      // Grid
       const grid = document.getElementById('collectionGrid');
       const cardType = c.category === 'Footwear' ? 'footwear' : 'apparel';
       grid.innerHTML = pageItems.length
@@ -2699,7 +3135,6 @@
             <button type="button" onclick="resetFilters()" class="px-5 py-2 rounded-full bg-navy text-white text-xs font-bold">Reset Filters</button>
           </div>`;
 
-      // Pagination
       const pag = document.getElementById('collectionPagination');
       if (totalPages <= 1) { pag.innerHTML = ''; return; }
       let html = `<button type="button" ${c.page === 1 ? 'disabled' : ''} onclick="goToPage(${c.page - 1})" class="px-3 py-1.5 rounded-lg border text-xs font-semibold disabled:opacity-40 bg-white border-gray-300">Prev</button>`;
@@ -2953,11 +3388,11 @@
           return;
         }
         state.wishlist.push(id);
-        logEvent('wishlist_add', { catalogObject: { type: 'Product', id: p.id, name: p.name, category: p.category, subcategory: p.subcategory, price: p.price } });
+        logEvent('wishlist_add', { catalogObject: { type: 'Product', id: p.id, name: p.name, category: p.category, subcategory: p.subcategory, price: p.price, color: p.colorName } });
         showToast('Saved to Wishlist', 'coral');
       } else {
         state.wishlist.splice(idx, 1);
-        logEvent('wishlist_remove', { catalogObject: { type: 'Product', id: p.id, name: p.name } });
+        logEvent('wishlist_remove', { catalogObject: { type: 'Product', id: p.id, name: p.name, category: p.category, subcategory: p.subcategory, price: p.price, color: p.colorName } });
         showToast('Removed from Wishlist');
       }
       persist();
@@ -3012,7 +3447,7 @@
         requireLogin({ type: 'wishlist_to_cart', id, size: sz }, `Sign in with your Email & Mobile to move "${p.name}" (${sz}) to your bag.`);
         return;
       }
-      logEvent('wishlist_to_cart', { catalogObject: { type: 'Product', id: p.id, name: p.name, size: sz, price: p.price } });
+      logEvent('wishlist_to_cart', { catalogObject: { type: 'Product', id: p.id, name: p.name, category: p.category, subcategory: p.subcategory, size: sz, price: p.price, color: p.colorName } });
       addToCart(id, sz, 1);
       state.wishlist = state.wishlist.filter(x => x !== id);
       persist();
@@ -3038,7 +3473,7 @@
       else state.cart.push({ id: p.id, name: p.name, category: p.category, price: p.price, mrp: p.mrp, size, qty, colorName: p.colorName });
       persist();
       updateBadges();
-      logEvent('add_to_cart', { catalogObject: { type: 'Product', id: p.id, name: p.name, category: p.category, size, qty, price: p.price } });
+      logEvent('add_to_cart', { catalogObject: { type: 'Product', id: p.id, name: p.name, category: p.category, size, qty, price: p.price, color: p.colorName } });
       showToast('Added to Shopping Bag', 'green');
     }
 
@@ -3126,7 +3561,11 @@
     function removeCartItem(idx) {
       const removed = state.cart.splice(idx, 1)[0];
       persist(); updateBadges(); renderCartDrawer();
-      if (removed) logEvent('remove_from_cart', { catalogObject: { type: 'Product', id: removed.id, name: removed.name } });
+      if (removed) {
+        logEvent('remove_from_cart', {
+          catalogObject: { type: 'Product', id: removed.id, name: removed.name, category: removed.category, size: removed.size, qty: removed.qty, price: removed.price, color: removed.colorName || '' }
+        });
+      }
     }
     function applyCoupon() {
       const code = (document.getElementById('couponInput')?.value || '').trim().toUpperCase();
@@ -3167,7 +3606,7 @@
         content.innerHTML = `<div class="p-8 sm:p-10 text-center space-y-4">
           <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center text-3xl font-bold">&check;</div>
           <h2 class="text-2xl font-extrabold text-navy">Order Confirmed!</h2>
-          <p class="text-xs sm:text-sm text-gray-600">Your <strong>order_placed</strong> event (with Email &amp; Mobile) is logged in Data Cloud Events.</p>
+          <p class="text-xs sm:text-sm text-gray-600">Your <strong>order_placed</strong> event (with Email &amp; Mobile) is sent to Data Cloud.</p>
           <div class="max-w-sm mx-auto p-4 rounded-xl bg-softbg border border-gray-200 text-xs text-left space-y-1.5">
             <div class="flex justify-between"><span class="text-gray-500">Order ID</span><strong class="font-mono text-navy">${orderPlacedObj.orderId}</strong></div>
             <div class="flex justify-between"><span class="text-gray-500">Customer</span><strong>${escHtml(orderPlacedObj.customerName)}</strong></div>
@@ -3184,7 +3623,7 @@
       const errBanner = state.paymentErrorState ? `
         <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs space-y-2">
           <div class="font-bold">Payment Failed (${escHtml(state.paymentErrorState)})</div>
-          <p>The <strong>payment_failed</strong> event was logged to Data Cloud. You can retry with the same or another method.</p>
+          <p>The <strong>payment_failed</strong> event was sent to Data Cloud. You can retry with the same or another method.</p>
           <button type="button" onclick="retryPayment()" class="px-3.5 py-1.5 rounded-lg bg-rose-700 text-white font-bold text-[11px] hover:bg-rose-800">Retry Payment</button>
         </div>` : '';
 
@@ -3288,9 +3727,10 @@
           totalValue: t.total,
           subtotal: t.subtotal,
           discount: t.discount,
+          couponCode: state.coupon || '',
           currency: 'INR',
           paymentMethod: state.checkoutPayMethod,
-          lineItems: orderObj.items.map(i => ({ id: i.id, name: i.name, category: i.category, size: i.size, qty: i.qty, price: i.price }))
+          lineItems: orderObj.items.map(i => ({ id: i.id, name: i.name, category: i.category, size: i.size, color: i.colorName || '', qty: i.qty, price: i.price }))
         }
       });
       state.cart = [];
@@ -3309,6 +3749,9 @@
       e.preventDefault();
       const email = document.getElementById('newsletterEmail').value.trim();
       logEvent('newsletter_signup', { email });
+      if (sdkBridge.ready) {
+        sendRawToSdk({ user: { attributes: { eventType: 'contactPointEmail', email } } });
+      }
       const msg = document.getElementById('newsletterMsg');
       msg.textContent = `Subscribed ${email} successfully!`;
       msg.classList.remove('hidden');
@@ -3325,12 +3768,13 @@
         renderEventFilterChips();
         renderEventLog();
         const cdnInp = document.getElementById('sdkCdnInput');
-        if (cdnInp) cdnInp.value = safeGet(LS.cdn, '');
+        if (cdnInp) cdnInp.value = SF_CDN_URL;
         updateSdkSnippet();
         const smPre = document.getElementById('sitemapCodePre');
         if (smPre) smPre.textContent = generateSitemapCode();
         syncStickyOffsets();
         window.addEventListener('resize', syncStickyOffsets);
+        initSalesforceWebSdk();
       } catch (err) {
         const box = document.getElementById('appErrorBox');
         if (box) {
