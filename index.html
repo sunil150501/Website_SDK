@@ -8,8 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
-  <!-- Salesforce Data Cloud (Data 360) Web SDK — Async so storefront loads instantaneously -->
-  <script src="https://cdn.c360a.salesforce.com/beacon/c360a/7fd28015-e2b4-4cfc-b8cd-2453999cebca/scripts/c360a.min.js" async></script>
+  <!-- Salesforce Data Cloud (Data 360) Web SDK — Async with load/error diagnostics -->
+  <script>
+    window.__NC_SDK_TAG_STATE = 'loading';
+  </script>
+  <script src="https://cdn.c360a.salesforce.com/beacon/c360a/7fd28015-e2b4-4cfc-b8cd-2453999cebca/scripts/c360a.min.js" async
+    onload="window.__NC_SDK_TAG_STATE='loaded'; if (typeof initSalesforceWebSdk === 'function') initSalesforceWebSdk();"
+    onerror="window.__NC_SDK_TAG_STATE='error'; if (typeof updateSdkStatusUI === 'function') updateSdkStatusUI('preview', 'SDK Blocked / 404 — Check Ad-Blocker, Schema & F12 Network');"></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -1605,9 +1610,21 @@
     const sdkBridge = {
       ready: false,
       queue: [],
+      timer: null,
       pollAttempts: 0,
       maxPolls: 24 // ~12 seconds
     };
+
+    // Prefer Data 360's dynamic resolver when available, with global fallback
+    function getSfSdk() {
+      try {
+        if (typeof window.getSalesforceInteractions === 'function') {
+          const inst = window.getSalesforceInteractions();
+          if (inst) return inst;
+        }
+      } catch (_) {}
+      return window.SalesforceInteractions || null;
+    }
 
     function updateSdkStatusUI(status, detail) {
       const pillDot = document.getElementById('devPillDot');
@@ -1634,48 +1651,46 @@
       window.__NORTHCREST_SDK_STATUS = { status, ready: sdkBridge.ready, queued: sdkBridge.queue.length };
     }
 
+    // Resolve Data Cloud Web SDK v2 (DataCloudInteractions) or legacy alias dynamically
+    function getSfSdk() {
+      try {
+        if (typeof window.getSalesforceInteractions === 'function') {
+          const inst = window.getSalesforceInteractions();
+          if (inst) return inst;
+        }
+      } catch (_) {}
+      return window.DataCloudInteractions || window.SalesforceInteractions || null;
+    }
+
     function getSitemapConfig(sf) {
       return {
         global: {
-          onActionEvent: (actionEvent) => {
-            const user = safeJson(LS.user, 'null');
-            if (user && user.email) {
-              actionEvent.user = actionEvent.user || {};
-              actionEvent.user.attributes = actionEvent.user.attributes || {};
-              actionEvent.user.attributes.emailAddress = user.email;
-              if (user.phone) actionEvent.user.attributes.phoneNumber = user.phone;
-              if (user.customerId) actionEvent.user.attributes.userName = user.customerId;
-            }
-            return actionEvent;
-          }
+          // NOTE: Do NOT attach user.attributes without eventType here,
+          // otherwise cdpEventReceiver v1.0.20 throws and drops engagement events.
+          onActionEvent: (actionEvent) => actionEvent
         },
         pageTypeDefault: { name: 'default' },
         pageTypes: [
           {
             name: 'home',
-            isMatch: () => !document.getElementById('homeView')?.classList.contains('hidden') && (!window.location.hash || window.location.hash === '#home'),
-            interaction: { name: 'Home View' }
+            isMatch: () => !document.getElementById('collectionView')?.classList.contains('hidden') ? false : (!window.location.hash || window.location.hash === '#home'),
+            interaction: { name: 'home_view', eventType: 'userEngagement', sourcePageType: 'home', pageView: 1 }
           },
           {
             name: 'collection',
             isMatch: () => Boolean(document.getElementById('collectionView') && !document.getElementById('collectionView').classList.contains('hidden')),
-            interaction: { name: 'Category Browse' }
-          },
-          {
-            name: 'product_modal',
-            isMatch: () => Boolean(document.querySelector('#productModal:not(.hidden)')),
-            interaction: { name: sf.CatalogObjectInteractionName?.ViewCatalogObject || 'View Catalog Object' }
+            interaction: { name: 'category_view', eventType: 'userEngagement', sourcePageType: 'collection', pageView: 1 }
           }
         ]
       };
     }
 
     function initSalesforceWebSdk() {
-      const sf = window.SalesforceInteractions;
+      const sf = getSfSdk();
       if (!sf || typeof sf.init !== 'function') {
         sdkBridge.pollAttempts++;
         if (sdkBridge.pollAttempts < sdkBridge.maxPolls) {
-          updateSdkStatusUI('waiting', `Connecting to c360a.min.js (${sdkBridge.pollAttempts}/${sdkBridge.maxPolls})...`);
+          updateSdkStatusUI('waiting', `Connecting to DataCloudInteractions (${sdkBridge.pollAttempts}/${sdkBridge.maxPolls})...`);
           setTimeout(initSalesforceWebSdk, 500);
         } else {
           updateSdkStatusUI('preview', 'Preview Mode — Live SDK loads on GitHub Pages');
@@ -1686,7 +1701,7 @@
       if (window.__NC_SF_INIT_STARTED) {
         // Already initialized by connector-bundled sitemap.js
         sdkBridge.ready = true;
-        updateSdkStatusUI('connected', 'Live — c360a.min.js + Sitemap Active');
+        updateSdkStatusUI('connected', 'Live — DataCloudInteractions + Sitemap Active');
         flushSdkQueue(false);
         return;
       }
@@ -1696,8 +1711,9 @@
         if (typeof sf.setLoggingLevel === 'function') sf.setLoggingLevel(4);
       } catch (_) {}
 
-      const initialConsentStatus = sf.ConsentStatus ? sf.ConsentStatus.OptIn : 'OptIn';
-      const trackingPurpose = sf.ConsentPurpose ? sf.ConsentPurpose.Tracking : 'Tracking';
+      // DataCloudInteractions v2 uses "Opt In" (with space) & defaults purpose to "Tracking"
+      const initialConsentStatus = (sf.ConsentStatus && sf.ConsentStatus.OptIn) ? sf.ConsentStatus.OptIn : 'Opt In';
+      const trackingPurpose = (sf.ConsentPurpose && sf.ConsentPurpose.Tracking) ? sf.ConsentPurpose.Tracking : 'Tracking';
 
       sf.init({
         consents: [{
@@ -1715,7 +1731,10 @@
           console.warn('[NORTHCREST Sitemap Init]', smErr);
         }
         sdkBridge.ready = true;
-        updateSdkStatusUI('connected', 'Live — c360a.min.js Active (NORTHCREST_Web)');
+        const sdkName = (typeof window.getSalesforceInteractionsName === 'function')
+          ? window.getSalesforceInteractionsName()
+          : 'DataCloudInteractions';
+        updateSdkStatusUI('connected', `Live — ${sdkName} Active (NORTHCREST_Web)`);
         if (state.user && state.user.email) {
           dispatchProfileEventsToSdk(state.user);
         }
@@ -1727,10 +1746,13 @@
     }
 
     function sendRawToSdk(payload) {
-      const sf = window.SalesforceInteractions;
+      const sf = getSfSdk();
       if (sdkBridge.ready && sf && typeof sf.sendEvent === 'function') {
         try {
-          sf.sendEvent(payload);
+          const res = sf.sendEvent(payload);
+          if (res && typeof res.catch === 'function') {
+            res.catch(err => console.warn('[NORTHCREST sendEvent Async Error]', err));
+          }
           return 'sent';
         } catch (err) {
           console.warn('[NORTHCREST sendEvent Error]', err);
@@ -1744,6 +1766,7 @@
     function flushSdkQueue(manual) {
       if (manual && !sdkBridge.ready) {
         sdkBridge.pollAttempts = 0;
+        if (window.__NC_SDK_TAG_STATE === 'error') window.__NC_SDK_TAG_STATE = 'loading';
         initSalesforceWebSdk();
         showToast('Re-checking Salesforce Web SDK...', 'amber');
         return;
@@ -1809,7 +1832,7 @@
     }
 
     function buildSdkEventPayload(eventName, data, user) {
-      const sf = window.SalesforceInteractions || {};
+      const sf = getSfSdk() || {};
       const email = user?.email || data?.email || '';
       const phone = user?.phone || data?.phone || '';
       const catObj = data?.catalogObject || {};
@@ -2039,15 +2062,15 @@
       // Forward live to Salesforce Data Cloud Web SDK (`c360a.min.js`)
       let sdkDelivery = 'preview';
       if (name === 'consent_update') {
-        const sf = window.SalesforceInteractions;
+        const sf = getSfSdk();
         if (sdkBridge.ready && sf && typeof sf.updateConsents === 'function') {
           try {
             sf.updateConsents({
-              purpose: sf.ConsentPurpose ? sf.ConsentPurpose.Tracking : 'Tracking',
+              purpose: (sf.ConsentPurpose && sf.ConsentPurpose.Tracking) ? sf.ConsentPurpose.Tracking : 'Tracking',
               provider: 'NORTHCREST Storefront',
               status: data.status === 'OptOut'
-                ? (sf.ConsentStatus ? sf.ConsentStatus.OptOut : 'OptOut')
-                : (sf.ConsentStatus ? sf.ConsentStatus.OptIn : 'OptIn')
+                ? ((sf.ConsentStatus && sf.ConsentStatus.OptOut) ? sf.ConsentStatus.OptOut : 'Opt Out')
+                : ((sf.ConsentStatus && sf.ConsentStatus.OptIn) ? sf.ConsentStatus.OptIn : 'Opt In')
             });
             sdkDelivery = 'sent';
           } catch (_) { sdkDelivery = 'error'; }
@@ -2220,66 +2243,50 @@
     }
 
     function generateSitemapCode() {
-      return `/* NORTHCREST_Web — Salesforce Data Cloud (Data 360) Sitemap
+      return `/* NORTHCREST_Web — Salesforce Data Cloud (Data 360) Sitemap (SDK v2)
    Matches northcrest_web_schema.json & https://sunil150501.github.io/Website_SDK/ */
 if (!window.__NC_SF_INIT_STARTED) {
   window.__NC_SF_INIT_STARTED = true;
 
-  SalesforceInteractions.init({
-    consents: [{
-      purpose: SalesforceInteractions.ConsentPurpose.Tracking,
-      provider: 'NORTHCREST Storefront',
-      status: SalesforceInteractions.ConsentStatus.OptIn
-    }]
-  }).then(() => {
-    try { SalesforceInteractions.setLoggingLevel(4); } catch (e) {}
+  const sf = (typeof window.getSalesforceInteractions === 'function'
+    ? window.getSalesforceInteractions()
+    : (window.DataCloudInteractions || window.SalesforceInteractions));
 
-    const {
-      CatalogObjectInteractionName,
-      initSitemap
-    } = SalesforceInteractions;
+  if (sf && typeof sf.init === 'function') {
+    sf.init({
+      consents: [{
+        purpose: (sf.ConsentPurpose && sf.ConsentPurpose.Tracking) ? sf.ConsentPurpose.Tracking : 'Tracking',
+        provider: 'NORTHCREST Storefront',
+        status: (sf.ConsentStatus && sf.ConsentStatus.OptIn) ? sf.ConsentStatus.OptIn : 'Opt In'
+      }]
+    }).then(() => {
+      try { if (typeof sf.setLoggingLevel === 'function') sf.setLoggingLevel(4); } catch (e) {}
 
-    const sitemapConfig = {
-      global: {
-        onActionEvent: (actionEvent) => {
-          try {
-            const user = JSON.parse(localStorage.getItem('${LS.user}') || 'null');
-            if (user && user.email) {
-              actionEvent.user = actionEvent.user || {};
-              actionEvent.user.attributes = actionEvent.user.attributes || {};
-              actionEvent.user.attributes.emailAddress = user.email;
-              if (user.phone) actionEvent.user.attributes.phoneNumber = user.phone;
-              if (user.customerId) actionEvent.user.attributes.userName = user.customerId;
-            }
-          } catch (e) {}
-          return actionEvent;
-        }
-      },
-      pageTypeDefault: { name: 'default' },
-      pageTypes: [
-        {
-          name: 'home',
-          isMatch: () => !window.location.hash || window.location.hash === '#home',
-          interaction: { name: 'Home View' }
+      const sitemapConfig = {
+        global: {
+          // NOTE: Do NOT attach user.attributes without eventType here,
+          // otherwise cdpEventReceiver v1.0.20 drops engagement events.
+          onActionEvent: (actionEvent) => actionEvent
         },
-        {
-          name: 'collection',
-          isMatch: () => Boolean(document.querySelector('#collectionView:not(.hidden)')),
-          interaction: { name: 'Category Browse' }
-        },
-        {
-          name: 'product_modal',
-          isMatch: () => Boolean(document.querySelector('#productModal:not(.hidden)')),
-          interaction: {
-            name: CatalogObjectInteractionName.ViewCatalogObject
+        pageTypeDefault: { name: 'default' },
+        pageTypes: [
+          {
+            name: 'home',
+            isMatch: () => !document.querySelector('#collectionView:not(.hidden)') && (!window.location.hash || window.location.hash === '#home'),
+            interaction: { name: 'home_view', eventType: 'userEngagement', sourcePageType: 'home', pageView: 1 }
+          },
+          {
+            name: 'collection',
+            isMatch: () => Boolean(document.querySelector('#collectionView:not(.hidden)')),
+            interaction: { name: 'category_view', eventType: 'userEngagement', sourcePageType: 'collection', pageView: 1 }
           }
-        }
-      ]
-    };
+        ]
+      };
 
-    window.__NC_SF_SITEMAP_READY = true;
-    initSitemap(sitemapConfig);
-  });
+      window.__NC_SF_SITEMAP_READY = true;
+      if (typeof sf.initSitemap === 'function') sf.initSitemap(sitemapConfig);
+    });
+  }
 }`;
     }
 
